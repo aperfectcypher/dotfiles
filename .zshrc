@@ -126,7 +126,6 @@ export SSH_KEY_PATH="~/.ssh/rsa_id"
 # alias ohmyzsh="mate ~/.oh-my-zsh"
 
 alias ls="eza"
-alias em="emacsclient --socket-name instance1 -c -nw"
 alias msfconsole="msfconsole -x \"db_connect ${USER}@msf\""
 
 #TMUX (skipped on hosts that have a ~/.no-tmux-autostart file)
