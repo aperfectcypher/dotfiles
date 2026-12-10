@@ -23,8 +23,6 @@
    rust          # Rust section
    docker        # Docker section
    venv          # virtualenv section
-   conda         # conda virtualenv section
-   pyenv         # Pyenv section
    kubectl       # Kubectl context section
    exec_time     # Execution time
    line_sep      # Line break
@@ -97,7 +95,6 @@ plugins=(
     git-auto-fetch
     colored-man-pages
     command-not-found
-    thefuck
     themes
     zsh-autosuggestions)
 
@@ -128,33 +125,12 @@ export SSH_KEY_PATH="~/.ssh/rsa_id"
 # alias zshconfig="mate ~/.zshrc"
 # alias ohmyzsh="mate ~/.oh-my-zsh"
 
-alias ls="exa"
+alias ls="eza"
 alias em="emacsclient --socket-name instance1 -c -nw"
 alias msfconsole="msfconsole -x \"db_connect ${USER}@msf\""
 
-# >>> conda initialize >>>
-# !! Contents within this block are managed by 'conda init' !!
-__conda_setup="$('/home/tla/miniconda3/bin/conda' 'shell.zsh' 'hook' 2> /dev/null)"
-if [ $? -eq 0 ]; then
-    eval "$__conda_setup"
-else
-    if [ -f "/home/tla/miniconda3/etc/profile.d/conda.sh" ]; then
-        . "/home/tla/miniconda3/etc/profile.d/conda.sh"
-    else
-        export PATH="/home/tla/miniconda3/bin:$PATH"
-    fi
-fi
-unset __conda_setup
-# <<< conda initialize <<<
-
-
-#if conda is installed on the system, remove the environement prompt
-conda -V $> /dev/null
-if [ $? -eq 0 ]; then
-    conda config --set changeps1 false 
-fi
-
-#TMUX 
+#TMUX (skipped on hosts that have a ~/.no-tmux-autostart file)
+if [[ ! -e ~/.no-tmux-autostart ]]; then
 session_name="def-sess"
 window_name="def_win"
 
@@ -169,6 +145,7 @@ fi
 # 3. Attach if outside of tmux.
 if [[ -z "$TMUX" ]]; then
     tmux attach -t "$session_name"
+fi
 fi
 
 export DISPLAY=:0.0
