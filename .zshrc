@@ -126,7 +126,6 @@ export SSH_KEY_PATH="~/.ssh/rsa_id"
 # alias ohmyzsh="mate ~/.oh-my-zsh"
 
 alias ls="eza"
-alias msfconsole="msfconsole -x \"db_connect ${USER}@msf\""
 
 #TMUX (skipped on hosts that have a ~/.no-tmux-autostart file)
 if [[ ! -e ~/.no-tmux-autostart ]]; then
@@ -147,4 +146,3 @@ if [[ -z "$TMUX" ]]; then
 fi
 fi
 
-export DISPLAY=:0.0
