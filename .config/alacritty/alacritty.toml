@@ -1,0 +1,47 @@
+# Alacritty config (TOML, Alacritty 0.14+). Migrated from the old alacritty.yml.
+# Only non-default settings are kept; see `man 5 alacritty` for the rest.
+
+[env]
+TERM = "xterm-256color"
+
+[window]
+dimensions = { columns = 160, lines = 45 }
+opacity = 0.96
+
+[font]
+size = 11.0
+normal = { family = "Source Code Pro", style = "Regular" }
+bold = { family = "Source Code Pro", style = "Bold" }
+italic = { family = "Source Code Pro", style = "Italic" }
+
+# Tomorrow Night, darker background
+[colors]
+draw_bold_text_with_bright_colors = true
+
+[colors.primary]
+background = "#060606"
+foreground = "#c5c8c6"
+
+[colors.cursor]
+text = "#009688"
+cursor = "#009688"
+
+[bell]
+animation = "EaseOutQuint"
+duration = 0
+color = "#009688"
+
+[selection]
+save_to_clipboard = true
+
+[cursor.style]
+shape = "Underline"
+blinking = "Off"
+
+[terminal.shell]
+program = "/usr/bin/zsh"
+args = ["--login"]
+
+[mouse]
+hide_when_typing = true
+bindings = [{ mouse = "Middle", action = "PasteSelection" }]
