@@ -1,0 +1,114 @@
+#!/usr/bin/env bash
+# Bootstrap the things these dotfiles expect but do not ship:
+#   - oh-my-zsh in ~/.oh-my-zsh
+#   - the spaceship-prompt submodule (and a working theme symlink)
+#   - eza (`ls` is aliased to it in .zshrc)
+#
+# Safe to run again: every step checks first and skips what is already done.
+# It never edits .zshrc or changes your login shell.
+#
+# Usage: dotfiles-bootstrap [--no-eza] [-h|--help]
+
+set -euo pipefail
+
+usage() { sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; }
+
+install_eza=1
+for arg in "$@"; do
+    case "$arg" in
+        --no-eza) install_eza=0 ;;
+        -h|--help) usage; exit 0 ;;
+        *) echo "unknown option: $arg" >&2; usage >&2; exit 2 ;;
+    esac
+done
+
+# The repo is the home directory itself; this script lives in <repo>/bin.
+REPO="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+ZSH_DIR="${ZSH:-$HOME/.oh-my-zsh}"
+
+if [[ -t 1 ]]; then B=$'\e[1m' G=$'\e[32m' Y=$'\e[33m' R=$'\e[31m' N=$'\e[0m'; else B= G= Y= R= N=; fi
+step() { printf '%s==>%s %s\n' "$B" "$N" "$*"; }
+ok()   { printf '    %sok%s   %s\n' "$G" "$N" "$*"; }
+warn() { printf '    %swarn%s %s\n' "$Y" "$N" "$*" >&2; }
+die()  { printf '%serror:%s %s\n' "$R" "$N" "$*" >&2; exit 1; }
+have() { command -v "$1" >/dev/null 2>&1; }
+
+# Run a command as root: directly if we are root, through sudo otherwise.
+as_root() {
+    if [[ $EUID -eq 0 ]]; then "$@"
+    elif have sudo; then sudo "$@"
+    else return 1
+    fi
+}
+
+have git || die "git is required"
+git -C "$REPO" rev-parse --git-dir >/dev/null 2>&1 || die "$REPO is not a git checkout"
+
+# --- oh-my-zsh ---------------------------------------------------------------
+# Cloned directly instead of using the upstream installer, which would replace
+# ~/.zshrc and try to change the login shell.
+step "oh-my-zsh"
+if [[ -f "$ZSH_DIR/oh-my-zsh.sh" ]]; then
+    ok "already installed in $ZSH_DIR"
+elif [[ -e "$ZSH_DIR" ]]; then
+    die "$ZSH_DIR exists but is not an oh-my-zsh install; move it away and re-run"
+else
+    git clone --depth 1 https://github.com/ohmyzsh/ohmyzsh.git "$ZSH_DIR"
+    ok "installed in $ZSH_DIR"
+fi
+
+# --- spaceship-prompt submodule ----------------------------------------------
+step "spaceship-prompt"
+git -C "$REPO" submodule update --init --recursive
+theme_dir="$REPO/.oh-my-zsh-custom/themes"
+if [[ -f "$theme_dir/spaceship.zsh-theme" ]]; then
+    ok "submodule ready, theme link resolves"
+else
+    # The link must be relative so it works whatever the username is.
+    ln -sfn spaceship-prompt/spaceship.zsh-theme "$theme_dir/spaceship.zsh-theme"
+    [[ -f "$theme_dir/spaceship.zsh-theme" ]] || die "spaceship.zsh-theme still does not resolve"
+    ok "submodule ready, theme link repaired"
+fi
+
+# --- eza ---------------------------------------------------------------------
+step "eza"
+if (( ! install_eza )); then
+    ok "skipped (--no-eza)"
+elif have eza; then
+    ok "already installed ($(command -v eza))"
+else
+    installed=0
+    if have pacman; then
+        as_root pacman -S --needed --noconfirm eza && installed=1
+    elif have apt-get; then
+        # Packaged in Debian 13+ and Ubuntu 24.04+; older releases fall through to cargo.
+        { as_root apt-get install -y eza || { as_root apt-get update && as_root apt-get install -y eza; }; } && installed=1
+    elif have dnf; then
+        as_root dnf install -y eza && installed=1
+    elif have zypper; then
+        as_root zypper --non-interactive install eza && installed=1
+    elif have apk; then
+        as_root apk add eza && installed=1
+    elif have brew; then
+        brew install eza && installed=1
+    fi
+    if (( ! installed )) && have cargo; then
+        cargo install --locked eza && installed=1
+    fi
+    if (( installed )) && have eza; then
+        ok "installed ($(command -v eza))"
+    elif (( installed )); then
+        warn "eza was installed in ~/.cargo/bin, which zsh adds to PATH; open a new shell"
+    else
+        warn "could not install eza: no usable package manager or cargo."
+        warn "Install it by hand (https://github.com/eza-community/eza) or 'ls' will fail in zsh."
+    fi
+fi
+
+# --- hints -------------------------------------------------------------------
+step "done"
+have zsh || warn "zsh is not installed; install it with your package manager"
+if have zsh && [[ "$(basename "${SHELL:-}")" != zsh ]]; then
+    echo "    To make zsh your login shell: chsh -s \"$(command -v zsh)\""
+fi
+[[ -e "$HOME/.no-tmux-autostart" ]] || echo "    tmux autostarts in zsh; 'touch ~/.no-tmux-autostart' to turn that off on this host."
